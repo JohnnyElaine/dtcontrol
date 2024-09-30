@@ -1,6 +1,17 @@
 import os
 import subprocess
 import setuptools
+import re
+
+def convert_git_version(version):
+    match = re.match(r'^(\d+\.\d+\.\d+)-(\d+)-g([0-9a-f]+)$', version)
+    if match:
+        base_version = match.group(1)
+        commit_count = match.group(2)
+        commit_hash = match.group(3)
+        return f"{base_version}.post{commit_count}+g{commit_hash}"
+    else:
+        raise ValueError("Version string format is not recognized.")
 
 with open("README.rst", "r", encoding='utf-8') as fh:
     long_description = fh.read()
@@ -10,16 +21,17 @@ def git(*args):
 
 try:
     # Try to obtain version from the latest tag
-    version = git("describe", "--tags").decode().strip()
+    version = convert_git_version(git("describe", "--tags").decode().strip()) # convert to PEP440
 except subprocess.CalledProcessError:
-    # If not git repo or if tags are not available, use the version 'master'
-    version = 'master'
+    # If not git repo or if tags are not available, use the version '0.0.0'
+    version = '0.0.0'
 except:
-    version = 'master'
+    version = '0.0.0'
 # The VERSION file should not be manually edited, it is updated by the CI job
 if os.path.exists(os.path.join(".", 'VERSION')):
     with open(os.path.join(".", 'VERSION')) as version_file:
         version = version_file.read().strip()
+
 
 setuptools.setup(
     name="dtcontrol",
@@ -63,7 +75,8 @@ setuptools.setup(
         'scikit-learn>=1.0.2',
         'sympy>=1.9',
         'tabulate>=0.8.9',
-        'tqdm>=4.62.3'
+        'tqdm>=4.62.3',
+        'psutil'
     ],
     package_data={
         'dtcontrol': ['config.yml'],
